@@ -149,6 +149,8 @@ class TestSecretSantaSolver(unittest.TestCase):
             secret_santa.validate_matrix([[0, 2], [1, 0]])  # Invalid int
         with self.assertRaises(ValueError):
             secret_santa.normalize_names(2, ["Alex", "alex"])  # Duplicate name
+        with self.assertRaises(ValueError):
+            secret_santa.normalize_names(2, ["Alex Smith", "alex  smith"])  # Whitespace/case duplicate
 
     def test_two_participants_allowed(self) -> None:
         result = secret_santa.assign_secret_santas([[0, 1], [1, 0]], names=["A", "B"])
@@ -227,6 +229,7 @@ class TestSecretSantaServer(unittest.TestCase):
         status, data = self._req("POST", "/api/assign", payload)
         self.assertEqual(status, 200)
         self.assertTrue(data["ok"])
+        self.assertNotIn("cycle", data)
         self.assertEqual(data["delivery"]["mode"], "logged")
         self.assertEqual(data["delivery"]["logged_count"], 3)
         self.assertEqual(len(data["history"]), 1)
@@ -266,6 +269,22 @@ class TestSecretSantaServer(unittest.TestCase):
         )
         self.assertEqual(status, 400)
         self.assertFalse(data["ok"])
+
+    def test_rejects_duplicate_names_api(self) -> None:
+        status, data = self._req(
+            "POST",
+            "/api/assign",
+            {
+                "participants": [
+                    {"name": "Alice Smith", "email": "alice1@example.com"},
+                    {"name": "alice  smith", "email": "alice2@example.com"},
+                ],
+                "matrix": [[False, True], [True, False]],
+            },
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(data["ok"])
+        self.assertIn("Duplicate", data["error"])
 
 
 if __name__ == "__main__":

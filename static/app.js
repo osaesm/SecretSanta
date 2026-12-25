@@ -19,19 +19,14 @@ const els = {
   participantList: document.getElementById("participant-list"),
   emptyRoster: document.getElementById("empty-roster"),
   rosterBadge: document.getElementById("roster-badge"),
-  statCount: document.getElementById("stat-count"),
-  statMatrixSize: document.getElementById("stat-matrix-size"),
-  statBlocked: document.getElementById("stat-blocked"),
 
   assignmentForm: document.getElementById("assignment-form"),
-  matrixSizeBadge: document.getElementById("matrix-size-badge"),
   matrixEmpty: document.getElementById("matrix-empty"),
   matrixWrapper: document.getElementById("matrix-wrapper"),
   matrixHead: document.getElementById("matrix-head"),
   matrixBody: document.getElementById("matrix-body"),
   resetMatrixBtn: document.getElementById("reset-matrix-btn"),
 
-  loadSampleBtn: document.getElementById("load-sample-btn"),
   clearAllBtn: document.getElementById("clear-all-btn"),
 
   historyBadge: document.getElementById("history-badge"),
@@ -174,18 +169,23 @@ function setNameError(message) {
   announce(message);
 }
 
+function normalizeName(rawName) {
+  return String(rawName).normalize("NFC").trim().replace(/\s+/g, " ");
+}
+
 function addParticipant(rawName, email = "") {
-  const name = rawName.trim();
+  const name = normalizeName(rawName);
   if (!name) {
     setNameError("Enter a name before adding.");
     els.nameInput.focus();
     return false;
   }
+  const key = name.toLocaleLowerCase();
   const duplicate = state.participants.some(
-    (p) => p.name.toLocaleLowerCase() === name.toLocaleLowerCase()
+    (p) => normalizeName(p.name).toLocaleLowerCase() === key
   );
   if (duplicate) {
-    setNameError(`"${name}" is already in the list. Each participant needs a unique name.`);
+    setNameError(`"${name}" is already in the list. Duplicate names are not allowed.`);
     els.nameInput.focus();
     els.nameInput.select();
     return false;
@@ -238,11 +238,7 @@ function countBlockedOffDiagonal() {
 function renderStats() {
   const n = state.participants.length;
   const blocked = countBlockedOffDiagonal();
-  els.statCount.textContent = String(n);
-  els.statMatrixSize.textContent = `${n + 1} × ${n + 1}`;
-  els.statBlocked.textContent = String(blocked);
   els.rosterBadge.textContent = `${n} ${n === 1 ? "name" : "names"}`;
-  els.matrixSizeBadge.textContent = `${n + 1} × ${n + 1}`;
   els.clearAllBtn.hidden = n === 0;
   els.resetMatrixBtn.hidden = blocked === 0;
 }
@@ -533,7 +529,7 @@ async function fetchHistory() {
 function showErrorResult(message, flagged = false) {
   els.resultSection.hidden = false;
   els.resultBanner.className = "result-banner is-error";
-  els.resultBanner.textContent = flagged ? `Flagged — Impossible: ${message}` : `Error: ${message}`;
+  els.resultBanner.textContent = flagged ? `Unable to assign Secret Santas: ${message}` : `Error: ${message}`;
   els.resultDetails.replaceChildren();
   els.resultSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -545,7 +541,7 @@ function showSuccessResult(data) {
   const isLogged = delivery.mode === "logged";
 
   els.resultBanner.textContent = isLogged
-    ? `Test mode complete — ${delivery.logged_count} email message(s) logged (no real emails sent).`
+    ? `Secret Santas assigned — ${delivery.logged_count} email message(s) logged (not sent).`
     : `Success — ${delivery.sent_count} Secret Santa email(s) sent.`;
 
   els.resultDetails.replaceChildren();
@@ -557,20 +553,10 @@ function showSuccessResult(data) {
     els.resultDetails.append(note);
   }
 
-  if (isLogged && Array.isArray(data.cycle)) {
-    const cycleHeading = document.createElement("h3");
-    cycleHeading.className = "card-title";
-    cycleHeading.textContent = "Monocyclic Assignment Graph";
-    const cycleBox = document.createElement("div");
-    cycleBox.className = "cycle-pill";
-    cycleBox.textContent = data.cycle.join(" → ");
-    els.resultDetails.append(cycleHeading, cycleBox);
-  }
-
   if (isLogged && Array.isArray(delivery.messages)) {
     const msgHeading = document.createElement("h3");
     msgHeading.className = "card-title";
-    msgHeading.textContent = "Logged Email Payloads";
+    msgHeading.textContent = "Logged Emails";
     const grid = document.createElement("div");
     grid.className = "email-log-grid";
 
@@ -627,27 +613,6 @@ els.resetMatrixBtn.addEventListener("click", () => {
   renderStats();
   renderMatrix();
   announce("Cleared all manual exclusions.");
-});
-
-els.loadSampleBtn.addEventListener("click", () => {
-  state.participants = [];
-  state.blockedEdges.clear();
-  state.nextId = 1;
-  state.lastAddedId = null;
-  const sample = [
-    ["Maya", "maya@example.com"],
-    ["Alex", "alex@example.com"],
-    ["Sam", "sam@example.com"],
-    ["Elena", "elena@example.com"],
-    ["Devon", "devon@example.com"],
-  ];
-  sample.forEach(([name, email]) => {
-    state.participants.push({ id: state.nextId++, name, email });
-  });
-  state.participants.sort(compareParticipants);
-  els.resultSection.hidden = true;
-  renderAll();
-  announce("Loaded 5 sample participants in alphabetical order.");
 });
 
 els.clearAllBtn.addEventListener("click", () => {
@@ -781,9 +746,7 @@ els.assignmentForm.addEventListener("submit", async (event) => {
     }
     showSuccessResult(data);
   } catch {
-    showErrorResult(
-      "Could not reach the backend server. Start it with `python3 server.py` and open http://127.0.0.1:8000."
-    );
+    showErrorResult("Unable to reach the server. Please try again.");
   } finally {
     els.submitBtn.disabled = false;
     els.submitBtn.textContent = originalLabel;

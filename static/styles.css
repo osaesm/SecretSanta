@@ -385,29 +385,6 @@ input:user-valid {
   background: var(--berry-soft);
 }
 
-/* Quick stats */
-.quick-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
-  margin: 1.25rem 0 0;
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--border);
-}
-
-.quick-stats dt {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.quick-stats dd {
-  margin: 0.15rem 0 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Participant list */
 .empty-state {
   margin-block-start: 0.9rem;
@@ -601,7 +578,14 @@ input:user-valid {
   color: var(--berry);
 }
 
+.matrix-card {
+  display: grid;
+  justify-items: stretch;
+}
+
 .table-wrapper {
+  justify-self: start;
+  inline-size: fit-content;
   overflow: auto;
   max-inline-size: 100%;
   max-block-size: min(560px, 75vh);
@@ -614,7 +598,7 @@ input:user-valid {
   border-collapse: separate;
   border-spacing: 0;
   inline-size: max-content;
-  min-inline-size: 100%;
+  margin: 0;
 }
 
 .matrix-table th,
@@ -888,16 +872,6 @@ input:user-valid {
   margin-block-start: 1rem;
   display: grid;
   gap: 1rem;
-}
-
-.cycle-pill {
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
 }
 
 .email-log-grid {

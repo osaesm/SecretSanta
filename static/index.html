@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Secret Santa — Monocyclic Assignment</title>
+    <title>Secret Santa</title>
     <link rel="stylesheet" href="/styles.css">
     <script src="/app.js" defer></script>
   </head>
@@ -14,11 +14,10 @@
           <span class="brand-mark" aria-hidden="true">❄</span>
           <div>
             <h1>Secret Santa</h1>
-            <p class="subtitle">Build your group, set gifting preferences, and draw a single-cycle assignment without repeating past years.</p>
+            <p class="subtitle">Add your group, set gifting preferences, and assign Secret Santas without repeating past years.</p>
           </div>
         </div>
         <div class="header-actions">
-          <button type="button" id="load-sample-btn" class="btn btn-secondary btn-sm">Load sample group</button>
           <button type="button" id="clear-all-btn" class="btn btn-ghost btn-sm" hidden>Clear all</button>
         </div>
       </div>
@@ -58,21 +57,6 @@
               </div>
             </div>
           </form>
-
-          <dl class="quick-stats" aria-label="Group summary">
-            <div>
-              <dt>Participants (N)</dt>
-              <dd id="stat-count">0</dd>
-            </div>
-            <div>
-              <dt>Matrix size</dt>
-              <dd id="stat-matrix-size">1 × 1</dd>
-            </div>
-            <div>
-              <dt>Blocked pairs</dt>
-              <dd id="stat-blocked">0</dd>
-            </div>
-          </dl>
         </div>
 
         <!-- Right column: Alphabetical Participant List -->
@@ -102,7 +86,6 @@
               </p>
             </div>
             <div class="matrix-meta">
-              <span id="matrix-size-badge" class="badge">1 × 1</span>
               <button type="button" id="reset-matrix-btn" class="btn btn-secondary btn-sm" hidden>Allow all</button>
             </div>
           </div>
@@ -166,7 +149,7 @@
 
               <div class="manual-history">
                 <div class="field">
-                  <label for="manual-history-text">Paste a past year’s pairings to exclude (one per line, e.g. <code>Alice -&gt; Bob</code>)</label>
+                  <label for="manual-history-text">Paste a past year’s pairings to exclude (one per line, e.g., Alice -&gt; Bob)</label>
                   <span id="manual-history-hint" class="hint">Applied to this draw automatically. You can also save them to history.</span>
                   <textarea
                     id="manual-history-text"
@@ -194,7 +177,7 @@
           <div class="submit-options">
             <label class="checkbox-label">
               <input type="checkbox" id="dry-run-checkbox" name="dry_run" checked>
-              <span><strong>Test mode:</strong> Log emails instead of sending them</span>
+              <span>Log emails instead of sending</span>
             </label>
             <label class="checkbox-label">
               <input type="checkbox" id="save-history-checkbox" name="save_to_history">

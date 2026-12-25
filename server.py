@@ -236,8 +236,7 @@ def make_handler(history_path: Path = DEFAULT_HISTORY_PATH, static_dir: Path = S
                 "year": year,
             }
             if dry_run:
-                # Include cycle & assignments only in test mode so the organizer can verify the draw.
-                response["cycle"] = result["cycle"]
+                # Include assignments only when logging/previewing so the organizer can verify the draw.
                 response["assignments"] = result["assignments"]
             if saved_history is not None:
                 response["history"] = saved_history

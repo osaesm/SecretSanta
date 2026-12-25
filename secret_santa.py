@@ -20,9 +20,11 @@ import json
 import logging
 import os
 import random
+import re
 import smtplib
 import ssl
 import sys
+import unicodedata
 from collections import deque
 from email.message import EmailMessage
 from pathlib import Path
@@ -64,6 +66,10 @@ def validate_matrix(matrix: Sequence[Sequence[Any]]) -> list[list[bool]]:
     return normalized
 
 
+def _canonical_name(raw: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(raw)).strip())
+
+
 def normalize_names(n: int, names: Sequence[str] | None) -> list[str]:
     """Return N unique participant names (defaults to '1'..'N' if omitted)."""
     if names is None:
@@ -73,7 +79,7 @@ def normalize_names(n: int, names: Sequence[str] | None) -> list[str]:
     cleaned: list[str] = []
     seen_lower: set[str] = set()
     for i, raw in enumerate(names):
-        name = str(raw).strip()
+        name = _canonical_name(raw)
         if not name:
             raise ValueError(f"Participant name at position {i + 1} cannot be blank.")
         key = name.casefold()
@@ -157,8 +163,7 @@ def _resolve_participant(ref: Any, name_to_idx: dict[str, int], n: int) -> int |
             return ref - 1
         return None
     if isinstance(ref, str):
-        stripped = ref.strip()
-        return name_to_idx.get(stripped.casefold())
+        return name_to_idx.get(_canonical_name(ref).casefold())
     return None
 
 
@@ -197,7 +202,7 @@ def _check_preconditions(
     if no_outgoing:
         joined = ", ".join(no_outgoing)
         raise NoValidAssignmentError(
-            f"No valid monocyclic assignment under {label}: {joined} cannot gift to anyone.",
+            f"No valid Secret Santa assignment under {label}: {joined} cannot gift to anyone.",
             code="no_outgoing_edge",
             details={"participants": no_outgoing},
         )
@@ -206,7 +211,7 @@ def _check_preconditions(
     if no_incoming:
         joined = ", ".join(no_incoming)
         raise NoValidAssignmentError(
-            f"No valid monocyclic assignment under {label}: {joined} cannot receive a gift from anyone.",
+            f"No valid Secret Santa assignment under {label}: {joined} cannot receive a gift from anyone.",
             code="no_incoming_edge",
             details={"participants": no_incoming},
         )
@@ -216,7 +221,7 @@ def _check_preconditions(
     bwd_count = _bfs_reachable(0, rev_adj, all_other)
     if fwd_count < n - 1 or bwd_count < n - 1:
         raise NoValidAssignmentError(
-            f"No valid monocyclic assignment under {label}: the allowed gift graph is not strongly connected, so everyone cannot fit into a single cycle.",
+            f"No valid Secret Santa assignment under {label}: everyone cannot fit into a single gift exchange circle.",
             code="not_strongly_connected",
         )
 
@@ -310,11 +315,11 @@ def find_monocyclic_assignment(
     if not backtrack(start, 1):
         if limit_hit:
             raise NoValidAssignmentError(
-                f"Could not determine a valid monocyclic assignment under {label} within the search limit.",
+                f"Could not find a valid Secret Santa assignment under {label} within the search limit.",
                 code="search_limit_exceeded",
             )
         raise NoValidAssignmentError(
-            f"No valid monocyclic assignment exists under {label}. Relax one or more exclusions and try again.",
+            f"No valid Secret Santa assignment exists under {label}. Remove one or more exclusions and try again.",
             code="no_hamiltonian_cycle",
         )
 
@@ -356,7 +361,7 @@ def assign_secret_santas(
     email_lookup: dict[str, str] = {}
     if isinstance(emails, dict):
         for k, v in emails.items():
-            email_lookup[str(k).strip().casefold()] = str(v).strip()
+            email_lookup[_canonical_name(k).casefold()] = str(v).strip()
     elif isinstance(emails, (list, tuple)):
         if len(emails) != n:
             raise ValueError(f"Expected {n} email addresses, got {len(emails)}.")
@@ -380,8 +385,8 @@ def assign_secret_santas(
             try:
                 find_monocyclic_assignment(norm_matrix, names=norm_names, rng=rng, max_steps=max_steps)
                 err = NoValidAssignmentError(
-                    "No valid monocyclic assignment is possible without repeating a match from previous years. "
-                    "It is possible with the current matrix alone, so previous-year exclusions caused the conflict.",
+                    "No valid Secret Santa assignment is possible without repeating a match from previous years. "
+                    "It is possible with the current preferences alone, so previous-year exclusions caused the conflict.",
                     code="previous_years_conflict",
                     details={"blocked_edges": [{"giver": g, "recipient": r} for g, r in removed_edges]},
                 )
