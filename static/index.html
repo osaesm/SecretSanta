@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Secret Santa — Monocyclic Assignment</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">❄</span>
+          <div>
+            <h1>Secret Santa</h1>
+            <p class="subtitle">Build your group, set gifting preferences, and draw a single-cycle assignment without repeating past years.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="load-sample-btn" class="btn btn-secondary btn-sm">Load sample group</button>
+          <button type="button" id="clear-all-btn" class="btn btn-ghost btn-sm" hidden>Clear all</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Part 1: Two columns — Add Name (left) and Alphabetical Participant List (right) -->
+      <section aria-labelledby="participants-section-heading" class="two-col-section">
+        <h2 id="participants-section-heading" class="visually-hidden">Participants</h2>
+
+        <!-- Left column: Add Name -->
+        <div class="card add-card">
+          <h3 id="add-name-heading" class="card-title">Add a Participant</h3>
+          <form id="add-name-form" aria-labelledby="add-name-heading" novalidate>
+            <div class="field">
+              <label for="participant-name">Name</label>
+              <span id="name-hint" class="hint">Enter a unique name and press Enter or click Add Name.</span>
+              <div class="input-row">
+                <input
+                  type="text"
+                  id="participant-name"
+                  name="name"
+                  autocomplete="off"
+                  autocapitalize="words"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  maxlength="80"
+                  aria-describedby="name-hint"
+                  data-error="name-error"
+                  placeholder="e.g., Jordan"
+                >
+                <button type="submit" id="add-name-btn" class="btn btn-primary">Add Name</button>
+              </div>
+              <div id="name-error" class="error-msg" hidden>
+                <span role="img" aria-label="Error">!</span>
+                <span id="name-error-text">Please enter a valid unique name.</span>
+              </div>
+            </div>
+          </form>
+
+          <dl class="quick-stats" aria-label="Group summary">
+            <div>
+              <dt>Participants (N)</dt>
+              <dd id="stat-count">0</dd>
+            </div>
+            <div>
+              <dt>Matrix size</dt>
+              <dd id="stat-matrix-size">1 × 1</dd>
+            </div>
+            <div>
+              <dt>Blocked pairs</dt>
+              <dd id="stat-blocked">0</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Right column: Alphabetical Participant List -->
+        <div class="card list-card">
+          <div class="card-header-row">
+            <h3 id="roster-heading" class="card-title">Participant List</h3>
+            <span id="roster-badge" class="badge">0 names</span>
+          </div>
+          <p class="card-note">Automatically sorted alphabetically. Add each person’s email address below.</p>
+
+          <div id="empty-roster" class="empty-state">
+            <p>No participants yet. Add names on the left to populate the list and preference matrix.</p>
+          </div>
+
+          <ul id="participant-list" class="participant-list" aria-labelledby="roster-heading" hidden></ul>
+        </div>
+      </section>
+
+      <!-- Part 2: (N+1) x (N+1) Preference Matrix & Submission -->
+      <form id="assignment-form" aria-labelledby="matrix-heading" novalidate>
+        <section class="card matrix-card">
+          <div class="card-header-row matrix-header">
+            <div>
+              <h2 id="matrix-heading" class="card-title">Gifting Preference Matrix</h2>
+              <p class="card-note">
+                Rows are <strong>gift givers</strong>, columns are <strong>gift recipients</strong>. Click any unlocked cell to toggle between allowed and excluded.
+              </p>
+            </div>
+            <div class="matrix-meta">
+              <span id="matrix-size-badge" class="badge">1 × 1</span>
+              <button type="button" id="reset-matrix-btn" class="btn btn-secondary btn-sm" hidden>Allow all</button>
+            </div>
+          </div>
+
+          <ul class="legend" aria-label="Matrix legend">
+            <li>
+              <span class="legend-swatch swatch-allow" aria-hidden="true">✓</span>
+              <span>Okay to gift</span>
+            </li>
+            <li>
+              <span class="legend-swatch swatch-block" aria-hidden="true">✕</span>
+              <span>Excluded (won’t gift)</span>
+            </li>
+            <li>
+              <span class="legend-swatch swatch-locked" aria-hidden="true">✕</span>
+              <span>Locked (can’t gift to self)</span>
+            </li>
+          </ul>
+
+          <div id="matrix-empty" class="empty-state">
+            <p>Add at least 2 participants to build the Secret Santa preference matrix.</p>
+          </div>
+
+          <div
+            id="matrix-wrapper"
+            class="table-wrapper"
+            tabindex="0"
+            role="region"
+            aria-labelledby="matrix-heading"
+            hidden
+          >
+            <table id="preference-matrix" class="matrix-table">
+              <caption class="visually-hidden">
+                Secret Santa gifting preference matrix. Row headers are gift givers and column headers are gift recipients, both in alphabetical order.
+              </caption>
+              <thead id="matrix-head"></thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Optional: Previous years' exclusions -->
+        <section class="card history-card" aria-labelledby="history-heading">
+          <details id="history-details">
+            <summary class="history-summary">
+              <span id="history-heading" class="card-title">Previous Years’ Matches (Optional)</span>
+              <span id="history-badge" class="badge">0 saved</span>
+            </summary>
+            <div class="history-body">
+              <div class="history-controls">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="use-saved-history" name="use_saved_history" checked>
+                  <span>Avoid repeating saved previous years’ matches</span>
+                </label>
+                <button type="button" id="clear-history-btn" class="btn btn-ghost btn-sm" hidden>Clear saved history</button>
+              </div>
+
+              <div id="saved-history-list" class="saved-history-list">
+                <p class="card-note">No saved draws yet.</p>
+              </div>
+
+              <div class="manual-history">
+                <div class="field">
+                  <label for="manual-history-text">Paste a past year’s pairings to exclude (one per line, e.g. <code>Alice -&gt; Bob</code>)</label>
+                  <span id="manual-history-hint" class="hint">Applied to this draw automatically. You can also save them to history.</span>
+                  <textarea
+                    id="manual-history-text"
+                    name="manual_history"
+                    rows="3"
+                    aria-describedby="manual-history-hint"
+                    placeholder="Alice -&gt; Bob&#10;Bob -&gt; Carol&#10;Carol -&gt; Alice"
+                  ></textarea>
+                </div>
+                <div class="manual-history-actions">
+                  <div class="field inline-year">
+                    <label for="manual-history-year">Year</label>
+                    <input type="text" id="manual-history-year" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="2025">
+                  </div>
+                  <button type="button" id="save-manual-history-btn" class="btn btn-secondary btn-sm">Save pairings to history</button>
+                </div>
+                <div id="history-feedback" class="inline-feedback" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- Submit & Options -->
+        <section class="card submit-card" aria-label="Run Secret Santa draw">
+          <div class="submit-options">
+            <label class="checkbox-label">
+              <input type="checkbox" id="dry-run-checkbox" name="dry_run" checked>
+              <span><strong>Test mode:</strong> Log emails instead of sending them</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="save-history-checkbox" name="save_to_history">
+              <span>Save this year’s result to previous-years history</span>
+            </label>
+          </div>
+          <div class="submit-actions">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+              Assign Secret Santas
+            </button>
+          </div>
+        </section>
+      </form>
+
+      <!-- Results & Error Output -->
+      <section id="result-section" class="card result-card" aria-live="polite" hidden>
+        <div id="result-banner" class="result-banner" role="status"></div>
+        <div id="result-details" class="result-details"></div>
+      </section>
+    </main>
+
+    <!-- Single polite live region for dynamic error/status announcements -->
+    <div id="live-announcer" aria-live="polite" class="visually-hidden"></div>
+  </body>
+</html>
